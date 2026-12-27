@@ -75,18 +75,15 @@ export function Catalog({ initialProducts }: CatalogProps) {
   return (
     <>
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
-          <label className="relative flex items-center md:col-span-4">
-            <span className="absolute left-3 font-mono text-[18px] text-muted">
-              /
-            </span>
+        <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-6 lg:grid-cols-[minmax(240px,1.4fr)_repeat(3,minmax(150px,1fr))]">
+          <label className="relative col-span-2 flex min-w-0 items-center sm:col-span-6 lg:col-span-1">
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari kamera, lensa, keyboard..."
               aria-label="Cari produk"
-              className="w-full rounded-xs border border-soft-zinc bg-white py-2 pr-3 pl-10 text-[13px] text-ink placeholder:text-muted focus:border-cobalt focus:outline-none focus:ring-1 focus:ring-cobalt"
+              className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2.5 text-[14px] text-ink placeholder:text-muted focus:border-[1.5px] focus:border-[#111111] focus:outline-none focus:ring-0 sm:py-2 sm:text-[13px]"
             />
           </label>
 
@@ -96,12 +93,12 @@ export function Catalog({ initialProducts }: CatalogProps) {
               setStatus(event.target.value as "ALL" | ProductStatus)
             }
             aria-label="Filter ketersediaan"
-            className="w-full rounded-xs border border-soft-zinc bg-white px-3 py-2 font-mono text-[12px] uppercase text-ink focus:border-cobalt focus:outline-none focus:ring-1 focus:ring-cobalt md:col-span-3"
+            className="col-span-1 w-full min-w-0 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-2 py-2.5 text-[13px] font-medium text-ink focus:border-[1.5px] focus:border-[#111111] focus:outline-none focus:ring-0 sm:col-span-2 sm:py-2 sm:text-[12px] lg:col-span-1"
           >
-            <option value="ALL">STATUS: SEMUA</option>
-            <option value="AVAILABLE">STATUS: AVAILABLE</option>
-            <option value="BOOKED">STATUS: BOOKED</option>
-            <option value="SOLD">STATUS: SOLD</option>
+            <option value="ALL">Semua status</option>
+            <option value="AVAILABLE">Available</option>
+            <option value="BOOKED">Booked</option>
+            <option value="SOLD">Sold</option>
           </select>
 
           <select
@@ -110,29 +107,29 @@ export function Catalog({ initialProducts }: CatalogProps) {
               setCondition(event.target.value as "ALL" | ProductCondition)
             }
             aria-label="Filter kondisi"
-            className="w-full rounded-xs border border-soft-zinc bg-white px-3 py-2 font-mono text-[12px] uppercase text-ink focus:border-cobalt focus:outline-none focus:ring-1 focus:ring-cobalt md:col-span-3"
+            className="col-span-1 w-full min-w-0 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-2 py-2.5 text-[13px] font-medium text-ink focus:border-[1.5px] focus:border-[#111111] focus:outline-none focus:ring-0 sm:col-span-2 sm:py-2 sm:text-[12px] lg:col-span-1"
           >
-            <option value="ALL">KONDISI: SEMUA</option>
-            <option value="LIKE NEW">KONDISI: LIKE NEW</option>
-            <option value="EXCELLENT">KONDISI: EXCELLENT</option>
-            <option value="GOOD">KONDISI: GOOD</option>
-            <option value="FAIR">KONDISI: FAIR</option>
+            <option value="ALL">Semua kondisi</option>
+            <option value="LIKE NEW">Like new</option>
+            <option value="EXCELLENT">Excellent</option>
+            <option value="GOOD">Good</option>
+            <option value="FAIR">Fair</option>
           </select>
 
           <select
             value={sort}
             onChange={(event) => setSort(event.target.value as SortOption)}
             aria-label="Urutkan produk"
-            className="w-full rounded-xs border border-soft-zinc bg-white px-3 py-2 font-mono text-[12px] uppercase text-ink focus:border-cobalt focus:outline-none focus:ring-1 focus:ring-cobalt md:col-span-2"
+            className="col-span-2 w-full min-w-0 rounded-md border border-[#E5E5E5] bg-[#F5F5F5] px-2 py-2.5 text-[13px] font-medium text-ink focus:border-[1.5px] focus:border-[#111111] focus:outline-none focus:ring-0 sm:col-span-2 sm:py-2 sm:text-[12px] lg:col-span-1"
           >
-            <option value="newest">TERBARU</option>
-            <option value="price-asc">HARGA TERENDAH</option>
-            <option value="price-desc">HARGA TERTINGGI</option>
+            <option value="newest">Terbaru</option>
+            <option value="price-asc">Harga terendah</option>
+            <option value="price-desc">Harga tertinggi</option>
           </select>
         </div>
 
         <div
-          className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-soft-zinc pb-3"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-soft-zinc pb-3"
           role="tablist"
           aria-label="Kategori produk"
         >
@@ -143,10 +140,10 @@ export function Catalog({ initialProducts }: CatalogProps) {
               role="tab"
               aria-selected={category === item.value}
               onClick={() => setCategory(item.value)}
-              className={`pb-1 font-mono text-[12px] uppercase ${
+              className={`shrink-0 rounded-md px-3 py-2 text-[13px] font-medium transition-colors sm:py-1.5 sm:text-[12px] ${
                 category === item.value
-                  ? "border-b-2 border-cobalt text-cobalt"
-                  : "text-muted hover:text-ink"
+                  ? "bg-black text-white"
+                  : "text-muted hover:bg-[#F5F5F5] hover:text-ink"
               }`}
             >
               {item.label}
@@ -155,14 +152,14 @@ export function Catalog({ initialProducts }: CatalogProps) {
         </div>
 
         {hasActiveFilters ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-soft-zinc bg-light-zinc px-3 py-2">
-            <span className="font-mono text-[12px] uppercase text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-soft-zinc bg-light-zinc px-3 py-3 sm:py-2">
+            <span className="text-[14px] font-medium text-ink sm:text-[13px]">
               Filter aktif
             </span>
             <button
               type="button"
               onClick={resetFilters}
-              className="font-mono text-[12px] uppercase text-ink underline hover:text-cobalt"
+              className="rounded-md border border-ink px-3 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-black hover:text-white"
             >
               Reset filter
             </button>

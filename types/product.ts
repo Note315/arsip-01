@@ -7,7 +7,7 @@ export type ProductCategory =
 
 export type ProductCondition = "LIKE NEW" | "EXCELLENT" | "GOOD" | "FAIR";
 
-export type ProductStatus = "AVAILABLE" | "BOOKED" | "SOLD";
+export type ProductStatus = "AVAILABLE" | "BOOKED" | "SOLD" | "UNAVAILABLE";
 
 export type ProductReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
 

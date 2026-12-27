@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { ComponentProps } from "react";
 import { createProductAction, updateProductAction } from "@/app/admin/(panel)/products/actions";
 import type { ProductFormState } from "@/lib/admin/types";
@@ -19,7 +19,12 @@ const categories: ProductCategory[] = [
   "COLLECTIBLES",
 ];
 const conditions: ProductCondition[] = ["LIKE NEW", "EXCELLENT", "GOOD", "FAIR"];
-const statuses: ProductStatus[] = ["AVAILABLE", "BOOKED", "SOLD"];
+const statuses: ProductStatus[] = [
+  "AVAILABLE",
+  "BOOKED",
+  "SOLD",
+  "UNAVAILABLE",
+];
 
 type InputFieldProps = ComponentProps<"input"> & {
   label: string;
@@ -101,6 +106,10 @@ export function ProductEditor({
         updateProductAction(product.id, state, formData)
     : createProductAction;
   const [state, formAction, pending] = useActionState(action, {});
+  const [status, setStatus] = useState<ProductStatus>(
+    product?.status ?? "AVAILABLE",
+  );
+  const [published, setPublished] = useState(product?.published ?? false);
   const errors = state.fieldErrors;
   const canPublish = Boolean(product && product.images.length > 0);
 
@@ -185,6 +194,14 @@ export function ProductEditor({
           label="Ketersediaan"
           options={statuses}
           defaultValue={product?.status ?? "AVAILABLE"}
+          onChange={(event) => {
+            const nextStatus = statuses.find(
+              (candidate) => candidate === event.currentTarget.value,
+            );
+            if (!nextStatus) return;
+            setStatus(nextStatus);
+            if (nextStatus === "UNAVAILABLE") setPublished(false);
+          }}
           error={errors?.status?.[0]}
         />
         <InputField
@@ -226,12 +243,22 @@ export function ProductEditor({
           <input
             name="published"
             type="checkbox"
-            defaultChecked={product?.published ?? false}
-            disabled={!canPublish && !product?.published}
+            checked={published}
+            onChange={(event) => setPublished(event.currentTarget.checked)}
+            disabled={status === "UNAVAILABLE" || (!canPublish && !product?.published)}
             className="size-4 accent-cobalt"
           />
-          Tampilkan produk di katalog publik
+          Tampilkan produk di katalog publik (matikan untuk menyembunyikan)
         </label>
+        {errors?.published?.[0] ? (
+          <p className="text-[12px] text-amber">{errors.published[0]}</p>
+        ) : null}
+        {status === "UNAVAILABLE" ? (
+          <p className="text-[12px] text-muted">
+            Produk bermasalah tidak tersedia dan otomatis disembunyikan dari
+            katalog.
+          </p>
+        ) : null}
         {!canPublish ? (
           <p className="text-[12px] text-muted">
             Tambahkan minimal satu foto sebelum produk bisa dipublikasikan.

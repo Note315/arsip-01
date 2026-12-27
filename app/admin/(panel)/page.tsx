@@ -48,7 +48,7 @@ export default async function AdminDashboard({
 
         <section
           aria-label="Ringkasan inventaris"
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         >
           {[
             { label: "Total produk", value: products.length },
@@ -63,6 +63,10 @@ export default async function AdminDashboard({
             {
               label: "Sold",
               value: products.filter((product) => product.status === "SOLD").length,
+            },
+            {
+              label: "Unavailable",
+              value: products.filter((product) => product.status === "UNAVAILABLE").length,
             },
           ].map((stat) => (
             <div
@@ -145,7 +149,7 @@ export default async function AdminDashboard({
                         <span
                           className={`font-mono text-[10px] uppercase ${product.published ? "text-emerald" : "text-muted"}`}
                         >
-                          {product.published ? "Published" : "Draft"}
+                          {product.published ? "Published" : "Unpublished"}
                         </span>
                       </td>
                       <td className="px-4 py-3">

@@ -223,7 +223,7 @@ export function ProductSubmissionForm({ siteKey }: { siteKey: string }) {
           className="border-l-2 border-emerald bg-paper px-4 py-3"
         >
           <p className="text-[14px] font-medium text-ink">
-            Pengajuan berhasil dikirim untuk ditinjau.
+            Barang berhasil dikirim dan langsung ditampilkan di katalog.
           </p>
           <p className="mt-1 font-mono text-[12px] text-muted">
             NOMOR REFERENSI: {reference}
@@ -417,11 +417,10 @@ export function ProductSubmissionForm({ siteKey }: { siteKey: string }) {
         disabled={isPending || !siteKey || !turnstileToken}
         className="inline-flex min-h-12 items-center justify-center border border-ink bg-ink px-5 font-mono text-[12px] uppercase tracking-[0.5px] text-white transition-colors hover:border-cobalt hover:bg-cobalt disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isPending ? "Mengirim pengajuan..." : "Kirim untuk ditinjau"}
+        {isPending ? "Mengirim barang..." : "Kirim barang"}
       </button>
       <p className="text-[11px] leading-5 text-muted">
-        Barang tidak langsung tampil di katalog. Tim ARSIP.01 akan meninjau
-        informasi dan foto sebelum memberi kabar.
+        Barang langsung tampil setelah lolos validasi dan verifikasi keamanan.
       </p>
     </form>
   );

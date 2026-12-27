@@ -68,7 +68,6 @@ export async function getProducts(): Promise<Product[]> {
     .from("products")
     .select("*, product_images(*)")
     .eq("published", true)
-    .eq("review_status", "APPROVED")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -87,7 +86,6 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .select("*, product_images(*)")
     .eq("slug", slug)
     .eq("published", true)
-    .eq("review_status", "APPROVED")
     .maybeSingle();
 
   if (error) {

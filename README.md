@@ -25,6 +25,11 @@ npm run build
    migration, then the Phase 4 Storage read migration if it has not already
    been applied, then
    `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+   followed by
+   `supabase/migrations/20261227141200_phase5_auto_publish_submissions.sql`
+   and the two product visibility migrations
+   `supabase/migrations/20261227143600_add_unavailable_product_status.sql` and
+   `supabase/migrations/20261227143700_product_visibility_rls.sql`
    before enabling public product submissions.
 4. Configure the Turnstile site key and server-only secrets in `.env.local`.
    Generate independent random values for `SUBMISSION_RATE_LIMIT_SECRET` and
@@ -42,6 +47,13 @@ must schedule `/api/cron/submission-cleanup` hourly with the configured
 `CRON_SECRET`. Vercel deployments use the included `vercel.json` schedule,
 which requires a plan that supports hourly cron execution; other deployments
 can configure an equivalent trusted scheduler.
+
+Submissions that pass server validation and security checks are published to
+the catalog immediately; admin approval is not required.
+
+When applying migrations to a database that already contains product tables,
+reconcile its migration history first. Do not rerun the initial create-table
+migrations blindly.
 
 The Phase 3 migration creates the product tables, row-level security policies,
 and private `product-images` storage bucket. Published product photos are

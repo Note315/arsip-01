@@ -648,3 +648,102 @@ Phase 4 work, not a Git diff.
    rate limits, and cleanup.
 4. Verify the configured hourly cron schedule before enabling production
    submissions.
+
+---
+
+## Phase 5 direct-publication update
+
+### Date
+
+2026-12-27
+
+### Changes
+
+- Added a follow-up Phase 5 migration that auto-approves and publishes public
+  submissions after server validation, Turnstile verification, rate limiting,
+  and photo validation.
+- Updated submission-page copy to explain immediate catalog publication.
+- Updated the PRD, implementation plan, and setup instructions.
+
+### Files Modified
+
+- `supabase/migrations/20261227141200_phase5_auto_publish_submissions.sql`
+- `app/submit-product/page.tsx`
+- `components/product/product-submission-form.tsx`
+- `docs/PRD.md`
+- `docs/IMPLEMENTATION_PLAN.md`
+- `docs/DEVELOPMENT_LOG.md`
+- `README.md`
+
+### Tests
+
+- `npm run lint` - passed.
+- `npx tsc --noEmit` - passed.
+- `npm run build` - passed.
+- `git diff --check` - passed.
+- No live Supabase migration or Turnstile test performed.
+
+### Notes
+
+- The Phase 5 schema and follow-up migration are not applied to Supabase in this
+  environment; the Supabase CLI and a database connector are unavailable.
+- Supabase connector authorization was declined, so no remote database changes
+  were made.
+- Public submissions remain protected by server-side validation, Turnstile,
+  hashed-IP rate limits, private contact storage, and server-only uploads.
+- Until the Turnstile site key and server secrets are configured, the public
+  form remains disabled.
+
+---
+
+## Phase 5 product visibility controls
+
+### Date
+
+2026-12-27
+
+### Changes
+
+- Added an `UNAVAILABLE` product status for problematic products.
+- Admins can hide/unpublish products with the publication control, restore
+  eligible products, and mark products unavailable without deleting records.
+- Added database constraints and public RLS checks so unavailable products,
+  images, and Storage objects are not publicly readable.
+- Kept public submission safeguards and automatic publication after validation.
+- Documented that live migration history is empty although Phase 3 product
+  tables exist; the migration baseline must be reconciled before applying the
+  chain.
+
+### Files Modified
+
+- `types/product.ts`
+- `lib/validation/product.ts`
+- `lib/products.ts`
+- `components/admin/product-editor.tsx`
+- `components/ui/status-badge.tsx`
+- `app/admin/(panel)/page.tsx`
+- `supabase/migrations/20261227143600_add_unavailable_product_status.sql`
+- `supabase/migrations/20261227143700_product_visibility_rls.sql`
+- `README.md`
+- `docs/PRD.md`
+- `docs/IMPLEMENTATION_PLAN.md`
+- `docs/DEVELOPMENT_LOG.md`
+
+### Tests
+
+- `npm run lint` - passed.
+- `npx tsc --noEmit` - passed after rerunning following a concurrent build.
+- `npm run build` - passed.
+- `git diff --check` - passed.
+- Supabase schema and migration history inspected read-only; no SQL executed.
+
+### Notes
+
+- Live product tables have RLS enabled, but the read-only connector does not
+  expose policy definitions without SQL. Local migration policies were reviewed.
+- The live migration list is empty although the Phase 3 product tables exist;
+  reconcile migration history before applying the migration chain.
+- Supabase security advisor reported an existing exposed `public.rls_auto_enable()`
+  SECURITY DEFINER function and disabled leaked-password protection; these are
+  unrelated to this feature and were not changed.
+- Existing product data is retained when hidden or marked unavailable.

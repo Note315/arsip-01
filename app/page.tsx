@@ -24,7 +24,7 @@ export default async function Home() {
             </p>
             <Link
               href="/submit-product"
-              className="mt-4 inline-flex min-h-10 items-center border border-ink px-3 font-mono text-[10px] uppercase tracking-[0.4px] text-ink hover:bg-ink hover:text-white"
+              className="mt-4 inline-flex min-h-10 items-center border border-ink px-3 font-mono text-[10px] uppercase tracking-[0.4px] text-ink hover:bg-black hover:!text-white"
             >
               Ajukan barang
             </Link>

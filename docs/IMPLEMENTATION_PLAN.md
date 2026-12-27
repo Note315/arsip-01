@@ -173,7 +173,7 @@ Create only foundational components in Phase 1:
   - Uses semantic palette and accessible focus styles.
   - `type="button"` is the default unless explicitly overridden.
 - `components/ui/status-badge.tsx`
-  - Supports Available, Booked, and Sold.
+  - Supports Available, Booked, Sold, and admin-only Unavailable.
   - Uses the approved status background/text pairs.
   - Uses JetBrains Mono for status labels.
 
@@ -431,11 +431,11 @@ tested against the configured project.
 - Keep existing slugs and references stable on product edits.
 - Admin-created products retain the database default `APPROVED` review state.
 
-## Phase 5 - Public Product Submissions and Moderation
+## Phase 5 - Public Product Submissions
 
-**Status:** Public submission and moderation application code implemented.
-Migration application, live RLS/Storage behavior, and live CAPTCHA verification
-remain unverified.
+**Status:** Public submission code is implemented. Automatic publication is
+implemented in a follow-up migration; migration application and live
+Turnstile/Supabase behavior remain unverified.
 
 ### Architecture
 
@@ -454,11 +454,15 @@ remain unverified.
 - Use a service-role client only in `server-only` modules and server handlers.
   Never expose its key to client components.
 - Finalize submissions through a restricted service-role-only database
-  function. It creates `PENDING`, `AVAILABLE`, unpublished products and
-  associated private contact and image records atomically.
-- Add a private admin review queue and detail page with time-limited photo
-  URLs. An admin-only database function atomically approves or rejects a
-  pending submission and always keeps it unpublished.
+  function. After validation and abuse checks, it creates
+  `APPROVED`, `AVAILABLE`, published products and associated private contact
+  and image records atomically. No admin approval is required.
+- Allow admins to hide/unpublish and restore products using the existing
+  publication field, and to mark problematic products `UNAVAILABLE` without
+  deleting data.
+- Enforce that `UNAVAILABLE` products remain unpublished and are excluded by
+  product, image, and Storage public-read policies.
+- Keep private admin review tools for legacy pending submissions only.
 - Add scheduled cleanup for expired drafts, abandoned uploads, and stale
   hashed rate-limit records.
 - Add header and homepage calls to action and a successful-submission
@@ -468,7 +472,7 @@ remain unverified.
 
 - New public route, action, and upload handler:
   `app/submit-product/`, `app/api/product-submissions/uploads/`
-- New admin moderation queue, detail route, query, and action:
+- Legacy pending-submission review queue and detail route:
   `app/admin/(panel)/submissions/`, `lib/admin/products.ts`,
   `app/admin/(panel)/products/actions.ts`
 - New server-only submission security, image, and Supabase helpers:
@@ -477,16 +481,29 @@ remain unverified.
   home CTA, deployment configuration, and setup documentation.
 - New migration:
   `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+- New migration:
+  `supabase/migrations/20261227141200_phase5_auto_publish_submissions.sql`
+- New migrations:
+  `supabase/migrations/20261227143600_add_unavailable_product_status.sql` and
+  `supabase/migrations/20261227143700_product_visibility_rls.sql`
 
 ### Database and environment requirements
 
-- Apply the new migration
+- Apply all four Phase 5 migrations in timestamp order:
   `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+  and
+  `supabase/migrations/20261227141200_phase5_auto_publish_submissions.sql`,
+  `supabase/migrations/20261227143600_add_unavailable_product_status.sql`, and
+  `supabase/migrations/20261227143700_product_visibility_rls.sql`
   after the existing catalog migration.
 - The migration adds the review enum/constraint, generated identifier
   sequence/trigger, private contact and rate-limit tables, temporary draft and
   upload-slot tables, restricted functions, and approved-only public read
-  policies.
+  policies. The follow-up migration replaces finalization so valid public
+  submissions are inserted as published and approved.
+- The visibility migrations add `UNAVAILABLE`, enforce it cannot be published,
+  and restrict public product, image, and Storage reads to published,
+  approved, available records.
 - Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`, a random `SUBMISSION_RATE_LIMIT_SECRET` of at
   least 32 characters, and `CRON_SECRET`.
@@ -502,7 +519,8 @@ remain unverified.
 3. Implement trusted server-only submission, CAPTCHA, rate-limit, and bounded
    upload handling.
 4. Build the public form, confirmation, and submission calls to action.
-5. Add pending queue/detail pages and atomic admin moderation actions.
+5. Retain pending queue/detail pages for legacy records; new submissions are
+   auto-published and do not enter the approval queue.
 6. Add expired draft and rate-limit cleanup and document deployment setup.
 7. Run lint, TypeScript, production build, and manual anonymous/admin flow
    tests after the migration is applied in a non-production Supabase project.
@@ -512,15 +530,26 @@ remain unverified.
 - `npm run lint`: passed.
 - `npx tsc --noEmit`: passed.
 - `npm run build`: passed.
-- No PostgreSQL/Supabase CLI or direct database connection is available in the
-  current environment; the migration has not been applied or live-verified.
-- End-to-end anonymous submission, Turnstile, Storage, and admin moderation
+- The Supabase CLI is unavailable, and no migration has been applied from this
+  workspace. Read-only live metadata shows an empty migration history despite
+  the Phase 3 product tables existing.
+- Reconcile migration history before applying the create-table migration chain;
+  don't rerun initial migrations blindly. SQL execution was intentionally not
+  performed.
+- Live RLS is enabled on `products` and `product_images`; policy definitions
+  were reviewed in local migration files because the read-only connector does
+  not expose them without SQL.
+- End-to-end anonymous submission, Turnstile, Storage, and public publication
   still require configured server secrets and a migrated Supabase project.
 
 ## Phase 6 - Verification and Deployment
 
-- Apply and verify the migration in a non-production Supabase project first.
-- Test anonymous, non-admin, and admin access separately.
+- Reconcile the live migration history before applying the Phase 3–5 migration
+  chain; live product tables exist despite an empty migration list.
+- Apply and verify the Phase 5 submission, auto-publication, and visibility
+  migrations in a non-production Supabase project first.
+- Test anonymous submissions, immediate public visibility, hidden/unavailable
+  product access, and admin visibility controls.
 - Test identifier uniqueness under concurrent product creation and verify
   deleted reference numbers are not reused.
 - Test rate-limit boundaries, Turnstile rejection, honeypot rejection, malformed

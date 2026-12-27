@@ -21,7 +21,7 @@ export default function SubmitProductPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">
             Ceritakan kondisi barang dengan jujur dan sertakan foto yang jelas.
-            Setiap pengajuan ditinjau sebelum dipertimbangkan untuk katalog.
+            Setelah lolos validasi, barang langsung tampil di katalog.
           </p>
         </div>
 

@@ -22,9 +22,15 @@ export const ProductInputSchema = z.object({
   defectsNote: z.string().trim().max(4000).nullable(),
   description: z.string().trim().min(1).max(8000),
   location: z.string().trim().min(1).max(200),
-  status: z.enum(["AVAILABLE", "BOOKED", "SOLD"]),
+  status: z.enum(["AVAILABLE", "BOOKED", "SOLD", "UNAVAILABLE"]),
   published: z.boolean().default(false),
-});
+}).refine(
+  ({ status, published }) => status !== "UNAVAILABLE" || !published,
+  {
+    message: "Produk tidak tersedia tidak dapat ditampilkan di katalog.",
+    path: ["published"],
+  },
+);
 
 export const ProductSubmissionInputSchema = z.object({
   title: z.string().trim().min(2).max(200),

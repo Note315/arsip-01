@@ -109,7 +109,6 @@ export async function getAdminProducts(): Promise<AdminProductSummary[]> {
   const { data, error } = await supabase
     .from("products")
     .select("*, product_images(*)")
-    .eq("review_status", "APPROVED")
     .order("created_at", { ascending: false });
 
   if (error) {

@@ -355,19 +355,24 @@ Submission requirements:
 - Store contact information separately from product rows and restrict it to
   admins.
 - Generate product slugs and `ARS-###` references on the server/database.
-- Every public submission starts as `PENDING`, `AVAILABLE`, and unpublished.
-- Pending and rejected submissions must never appear in the public catalog.
-- Admins can inspect submitted product details and private photos, then approve
-  or reject a pending submission.
-- Approval leaves the product unpublished. An admin must explicitly publish it
-  through the existing inventory workflow.
+- Every public submission that passes server validation and abuse checks is
+  automatically `APPROVED`, `AVAILABLE`, and published.
+- Public submissions do not require admin approval before appearing in the
+  catalog.
+- Existing pending or rejected submissions remain unpublished; the admin
+  review tools are retained only for legacy pending records.
+- Admins can hide and restore products without deleting them, and can mark a
+  problematic product `UNAVAILABLE`.
+- Unavailable products are always unpublished and excluded from public product
+  and image reads.
 - Show a successful submitter the generated reference number without exposing
-  internal moderation or admin details.
+  internal admin details.
 
 Review status is independent from availability:
 
-- `PENDING`: awaiting admin review; cannot be published.
-- `APPROVED`: passed review; remains unpublished until an admin publishes it.
+- `PENDING`: legacy submission awaiting admin review; cannot be published.
+- `APPROVED`: eligible for publication; public submissions are published
+  automatically after validation.
 - `REJECTED`: declined; remains unpublished.
 
 ## 6. Product Data Structure
@@ -408,8 +413,9 @@ Initial product model:
 
   `location`              Text                    Product location
 
-  `status`                Enum                    Available, Booked, or
-                                                  Sold
+  `status`                Enum                    Available, Booked, Sold, or
+                                                  Unavailable; unavailable
+                                                  products are not public
 
   `review_status`         Enum                    Pending, Approved, or
                                                   Rejected; independent from
@@ -632,13 +638,17 @@ arsip-01/
 -   Delete product.
 -   Inventory status management.
 
-### Phase 5 --- Public Product Submissions and Moderation
+### Phase 5 --- Public Product Submissions
 
 -   Database-generated product slugs and sequential references.
 -   Anonymous public submission form and server-validated photo uploads.
 -   Private submitter contact details, rate limiting, and spam protection.
--   Pending submission queue, photo review, and approve/reject actions.
--   Keep approval separate from catalog publication.
+-   Automatically approve and publish submissions after server validation and
+    abuse checks; no admin approval is required.
+-   Retain admin review tools for pending submissions created by older
+    deployments.
+-   Let admins hide/unpublish and restore product visibility without deleting
+    records, or mark a product unavailable.
 
 ### Phase 6 --- Testing and Deployment
 
@@ -662,9 +672,11 @@ The MVP is ready when:
 -   Admins can upload product images.
 -   Admins do not enter product slugs or reference numbers manually.
 -   Visitors can submit products without creating an account.
--   Public submissions remain pending and unpublished until reviewed.
--   Admins can inspect, approve, or reject submissions.
--   Approved submissions remain unpublished until explicitly published.
+-   Valid public submissions appear in the catalog immediately without admin
+    approval.
+-   Hidden and unavailable products do not appear in public catalogs or detail
+    pages; their product and image records remain stored.
+-   Submitter contact information remains private from public visitors.
 -   Product availability updates correctly.
 -   The application works on desktop and mobile.
 -   The production build completes successfully.
