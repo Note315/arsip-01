@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root {
+  --color-paper: #fafafa;
+  --color-white: #ffffff;
+  --color-light-zinc: #f4f4f5;
+  --color-ink: #111111;
+  --color-muted-zinc: #71717a;
+  --color-soft-zinc: #d4d4d8;
+  --color-cobalt: #2563eb;
+  --color-emerald: #059669;
+  --color-amber: #d97706;
+
+  --color-status-available-bg: #dcfce7;
+  --color-status-available-text: #166534;
+  --color-status-booked-bg: #fef3c7;
+  --color-status-booked-text: #92400e;
+  --color-status-sold-bg: #f3f4f6;
+  --color-status-sold-text: #6b7280;
+
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-paper: #fafafa;
+  --color-white: #ffffff;
+  --color-light-zinc: #f4f4f5;
+  --color-ink: #111111;
+  --color-muted: #71717a;
+  --color-muted-zinc: #71717a;
+  --color-soft-zinc: #d4d4d8;
+  --color-cobalt: #2563eb;
+  --color-emerald: #059669;
+  --color-amber: #d97706;
+  --color-status-available-bg: #dcfce7;
+  --color-status-available-text: #166534;
+  --color-status-booked-bg: #fef3c7;
+  --color-status-booked-text: #92400e;
+  --color-status-sold-bg: #f3f4f6;
+  --color-status-sold-text: #6b7280;
+  --font-sans: var(--font-jakarta-sans);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--background);
+  color-scheme: light;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-jakarta-sans), sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: #bfdbfe;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}

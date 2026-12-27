@@ -1,0 +1,263 @@
+"use client";
+
+import { useActionState } from "react";
+import type { ComponentProps } from "react";
+import { createProductAction, updateProductAction } from "@/app/admin/(panel)/products/actions";
+import type { ProductFormState } from "@/lib/admin/types";
+import type { AdminProductDetail } from "@/lib/admin/products";
+import type {
+  ProductCategory,
+  ProductCondition,
+  ProductStatus,
+} from "@/types/product";
+
+const categories: ProductCategory[] = [
+  "CAMERA",
+  "ELECTRONICS",
+  "FASHION",
+  "ACCESSORIES",
+  "COLLECTIBLES",
+];
+const conditions: ProductCondition[] = ["LIKE NEW", "EXCELLENT", "GOOD", "FAIR"];
+const statuses: ProductStatus[] = ["AVAILABLE", "BOOKED", "SOLD"];
+
+type InputFieldProps = ComponentProps<"input"> & {
+  label: string;
+  error?: string;
+};
+
+function InputField({ label, error, className = "", ...props }: InputFieldProps) {
+  return (
+    <label className="flex flex-col gap-2 text-[13px] font-medium text-ink">
+      {label}
+      <input
+        {...props}
+        className={`min-h-11 rounded-xs border border-soft-zinc bg-white px-3 text-[14px] outline-none focus-visible:border-cobalt ${className}`}
+      />
+      {error ? <span className="text-[12px] font-normal text-amber">{error}</span> : null}
+    </label>
+  );
+}
+
+type SelectFieldProps = ComponentProps<"select"> & {
+  label: string;
+  error?: string;
+  options: readonly string[];
+};
+
+function SelectField({
+  label,
+  error,
+  options,
+  ...props
+}: SelectFieldProps) {
+  return (
+    <label className="flex flex-col gap-2 text-[13px] font-medium text-ink">
+      {label}
+      <select
+        {...props}
+        className="min-h-11 rounded-xs border border-soft-zinc bg-white px-3 text-[13px] text-ink outline-none focus-visible:border-cobalt"
+      >
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      {error ? <span className="text-[12px] font-normal text-amber">{error}</span> : null}
+    </label>
+  );
+}
+
+type TextareaFieldProps = ComponentProps<"textarea"> & {
+  label: string;
+  error?: string;
+};
+
+function TextareaField({
+  label,
+  error,
+  ...props
+}: TextareaFieldProps) {
+  return (
+    <label className="flex flex-col gap-2 text-[13px] font-medium text-ink">
+      {label}
+      <textarea
+        {...props}
+        className="min-h-28 rounded-xs border border-soft-zinc bg-white px-3 py-2 text-[14px] leading-6 outline-none focus-visible:border-cobalt"
+      />
+      {error ? <span className="text-[12px] font-normal text-amber">{error}</span> : null}
+    </label>
+  );
+}
+
+export function ProductEditor({
+  product,
+}: {
+  product?: AdminProductDetail;
+}) {
+  const action = product
+    ? (state: ProductFormState, formData: FormData) =>
+        updateProductAction(product.id, state, formData)
+    : createProductAction;
+  const [state, formAction, pending] = useActionState(action, {});
+  const errors = state.fieldErrors;
+  const canPublish = Boolean(product && product.images.length > 0);
+
+  return (
+    <form action={formAction} className="flex flex-col gap-7">
+      <section className="grid gap-5 border-b border-soft-zinc pb-7 sm:grid-cols-2">
+        <InputField
+          name="title"
+          label="Nama produk"
+          defaultValue={product?.title ?? ""}
+          required
+          maxLength={200}
+          error={errors?.title?.[0]}
+        />
+        <InputField
+          name="reference"
+          label="Nomor referensi"
+          defaultValue={product?.reference ?? ""}
+          required
+          maxLength={64}
+          placeholder="ARS-001"
+          error={errors?.reference?.[0]}
+        />
+        <InputField
+          name="slug"
+          label="Slug URL"
+          defaultValue={product?.slug ?? ""}
+          required
+          maxLength={160}
+          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+          placeholder="nama-produk"
+          error={errors?.slug?.[0]}
+        />
+        <InputField
+          name="location"
+          label="Lokasi"
+          defaultValue={product?.location ?? "Lamongan, Indonesia"}
+          required
+          maxLength={200}
+          error={errors?.location?.[0]}
+        />
+      </section>
+
+      <section className="grid gap-5 border-b border-soft-zinc pb-7 sm:grid-cols-2 lg:grid-cols-3">
+        <InputField
+          name="price"
+          label="Harga jual (Rupiah)"
+          type="number"
+          min="1"
+          step="1"
+          defaultValue={product?.price ?? ""}
+          required
+          error={errors?.price?.[0]}
+        />
+        <InputField
+          name="originalPrice"
+          label="Harga awal (opsional)"
+          type="number"
+          min="1"
+          step="1"
+          defaultValue={product?.originalPrice ?? ""}
+          error={errors?.originalPrice?.[0]}
+        />
+        <SelectField
+          name="category"
+          label="Kategori"
+          options={categories}
+          defaultValue={product?.category ?? "ELECTRONICS"}
+          error={errors?.category?.[0]}
+        />
+        <SelectField
+          name="condition"
+          label="Kondisi"
+          options={conditions}
+          defaultValue={product?.condition ?? "GOOD"}
+          error={errors?.condition?.[0]}
+        />
+        <SelectField
+          name="status"
+          label="Ketersediaan"
+          options={statuses}
+          defaultValue={product?.status ?? "AVAILABLE"}
+          error={errors?.status?.[0]}
+        />
+        <InputField
+          name="usageDuration"
+          label="Durasi pemakaian (opsional)"
+          defaultValue={product?.usageDuration ?? ""}
+          maxLength={160}
+          error={errors?.usageDuration?.[0]}
+        />
+      </section>
+
+      <section className="grid gap-5 border-b border-soft-zinc pb-7">
+        <TextareaField
+          name="description"
+          label="Deskripsi"
+          defaultValue={product?.description ?? ""}
+          required
+          maxLength={8000}
+          error={errors?.description?.[0]}
+        />
+        <TextareaField
+          name="completeness"
+          label="Kelengkapan (opsional)"
+          defaultValue={product?.completeness ?? ""}
+          maxLength={2000}
+          error={errors?.completeness?.[0]}
+        />
+        <TextareaField
+          name="defectsNote"
+          label="Catatan kondisi dan kekurangan (opsional)"
+          defaultValue={product?.defectsNote ?? ""}
+          maxLength={4000}
+          error={errors?.defectsNote?.[0]}
+        />
+      </section>
+
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-3 text-[13px] text-ink">
+          <input
+            name="published"
+            type="checkbox"
+            defaultChecked={product?.published ?? false}
+            disabled={!canPublish && !product?.published}
+            className="size-4 accent-cobalt"
+          />
+          Tampilkan produk di katalog publik
+        </label>
+        {!canPublish ? (
+          <p className="text-[12px] text-muted">
+            Tambahkan minimal satu foto sebelum produk bisa dipublikasikan.
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          disabled={pending}
+          className="inline-flex min-h-11 items-center justify-center rounded-xs border border-ink bg-ink px-5 font-mono text-[12px] uppercase tracking-[0.5px] text-white transition-colors hover:border-cobalt hover:bg-cobalt disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {pending ? "Menyimpan..." : product ? "Simpan perubahan" : "Buat produk"}
+        </button>
+      </div>
+      {state.error ? (
+        <p role="alert" className="border-l-2 border-amber px-3 py-2 text-[13px] text-ink">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p role="status" className="border-l-2 border-emerald px-3 py-2 text-[13px] text-ink">
+          {state.success}
+        </p>
+      ) : null}
+      {!product ? (
+        <p className="text-[12px] leading-5 text-muted">
+          Setelah produk tersimpan, kamu bisa menambahkan dan mengatur foto di halaman edit.
+        </p>
+      ) : null}
+    </form>
+  );
+}
