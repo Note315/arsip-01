@@ -1,5 +1,6 @@
 import { Catalog } from "@/components/product/catalog";
 import { Container } from "@/components/layout/container";
+import Link from "next/link";
 import { getProducts } from "@/lib/products";
 import { connection } from "next/server";
 
@@ -21,6 +22,12 @@ export default async function Home() {
               Temukan barang pilihan dengan kondisi yang dijelaskan secara jujur.
               Setiap item memiliki cerita dan hanya tersedia satu unit.
             </p>
+            <Link
+              href="/submit-product"
+              className="mt-4 inline-flex min-h-10 items-center border border-ink px-3 font-mono text-[10px] uppercase tracking-[0.4px] text-ink hover:bg-ink hover:text-white"
+            >
+              Ajukan barang
+            </Link>
           </div>
         </Container>
       </section>

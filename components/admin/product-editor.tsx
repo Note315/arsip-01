@@ -116,25 +116,6 @@ export function ProductEditor({
           error={errors?.title?.[0]}
         />
         <InputField
-          name="reference"
-          label="Nomor referensi"
-          defaultValue={product?.reference ?? ""}
-          required
-          maxLength={64}
-          placeholder="ARS-001"
-          error={errors?.reference?.[0]}
-        />
-        <InputField
-          name="slug"
-          label="Slug URL"
-          defaultValue={product?.slug ?? ""}
-          required
-          maxLength={160}
-          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-          placeholder="nama-produk"
-          error={errors?.slug?.[0]}
-        />
-        <InputField
           name="location"
           label="Lokasi"
           defaultValue={product?.location ?? "Lamongan, Indonesia"}
@@ -143,6 +124,27 @@ export function ProductEditor({
           error={errors?.location?.[0]}
         />
       </section>
+
+      {product ? (
+        <dl className="grid gap-4 border-b border-soft-zinc pb-7 sm:grid-cols-2">
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+              Nomor referensi
+            </dt>
+            <dd className="mt-1 font-mono text-[13px] text-ink">
+              {product.reference}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.5px] text-muted">
+              Slug URL
+            </dt>
+            <dd className="mt-1 break-all font-mono text-[13px] text-ink">
+              {product.slug}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
 
       <section className="grid gap-5 border-b border-soft-zinc pb-7 sm:grid-cols-2 lg:grid-cols-3">
         <InputField

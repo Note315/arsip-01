@@ -1,13 +1,6 @@
 import { z } from "zod";
 
 export const ProductInputSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .min(3)
-    .max(160)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  reference: z.string().trim().min(3).max(64).regex(/^[A-Z0-9-]+$/),
   title: z.string().trim().min(2).max(200),
   price: z.number().int().positive().max(999_999_999_999_999),
   originalPrice: z
@@ -31,6 +24,38 @@ export const ProductInputSchema = z.object({
   location: z.string().trim().min(1).max(200),
   status: z.enum(["AVAILABLE", "BOOKED", "SOLD"]),
   published: z.boolean().default(false),
+});
+
+export const ProductSubmissionInputSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  price: z.number().int().positive().max(999_999_999_999_999),
+  originalPrice: z
+    .number()
+    .int()
+    .positive()
+    .max(999_999_999_999_999)
+    .nullable(),
+  category: z.enum([
+    "CAMERA",
+    "ELECTRONICS",
+    "FASHION",
+    "ACCESSORIES",
+    "COLLECTIBLES",
+  ]),
+  condition: z.enum(["LIKE NEW", "EXCELLENT", "GOOD", "FAIR"]),
+  usageDuration: z.string().trim().max(160).nullable(),
+  completeness: z.string().trim().max(2000).nullable(),
+  defectsNote: z.string().trim().max(4000).nullable(),
+  description: z.string().trim().min(1).max(8000),
+  location: z.string().trim().min(1).max(200),
+  submitterName: z.string().trim().min(2).max(120),
+  whatsappNumber: z.string().trim().min(6).max(32),
+  email: z.union([z.email().max(320), z.literal("")]).transform((value) =>
+    value === "" ? null : value,
+  ),
+  photoCount: z.number().int().min(1).max(5),
+  turnstileToken: z.string().min(1).max(4096),
+  honeypot: z.string().max(0),
 });
 
 export const ProductImageInputSchema = z

@@ -1,6 +1,4 @@
 insert into public.products (
-  slug,
-  reference,
   title,
   price,
   original_price,
@@ -11,57 +9,70 @@ insert into public.products (
   status,
   published
 )
-values
+select
+  sample.title,
+  sample.price,
+  sample.original_price,
+  sample.category,
+  sample.condition_grade,
+  sample.description,
+  sample.location,
+  sample.status,
+  false
+from (
+  values
   (
-    'sony-a6000-mirrorless-kit-16-50mm-silver',
-    'ARS-A6000-001',
     'Sony A6000 Mirrorless Kit 16-50mm Silver',
-    4650000,
-    7200000,
+    4650000::numeric,
+    7200000::numeric,
     'CAMERA',
-    'GOOD',
+    'GOOD'::public.product_condition,
     'Sample product from the PRD. Verify details before publishing.',
     'Lamongan, Indonesia',
-    'AVAILABLE',
-    false
+    'AVAILABLE'::public.product_status
   ),
   (
-    'keychron-k2-v2-mechanical-keyboard',
-    'ARS-K2V2-002',
     'Keychron K2 V2 Mechanical Keyboard',
-    850000,
-    null,
+    850000::numeric,
+    null::numeric,
     'ELECTRONICS',
-    'LIKE NEW',
+    'LIKE NEW'::public.product_condition,
     'Sample product from the PRD. Verify details before publishing.',
     'Lamongan, Indonesia',
-    'BOOKED',
-    false
+    'BOOKED'::public.product_status
   ),
   (
-    'nike-air-force-1-white',
-    'ARS-AF1-003',
     'Nike Air Force 1 White',
-    550000,
-    null,
+    550000::numeric,
+    null::numeric,
     'FASHION',
-    'GOOD',
+    'GOOD'::public.product_condition,
     'Sample product from the PRD. Verify details before publishing.',
     'Lamongan, Indonesia',
-    'SOLD',
-    false
+    'SOLD'::public.product_status
   ),
   (
-    'canon-ef-50mm-f-18-stm',
-    'ARS-EF50-004',
     'Canon EF 50mm f/1.8 STM',
-    1150000,
-    null,
+    1150000::numeric,
+    null::numeric,
     'CAMERA',
-    'FAIR',
+    'FAIR'::public.product_condition,
     'Sample product from the PRD. Verify details before publishing.',
     'Lamongan, Indonesia',
-    'AVAILABLE',
-    false
+    'AVAILABLE'::public.product_status
   )
-on conflict (slug) do nothing;
+) as sample(
+  title,
+  price,
+  original_price,
+  category,
+  condition_grade,
+  description,
+  location,
+  status
+)
+where not exists (
+  select 1
+  from public.products as existing
+  where existing.title = sample.title
+);

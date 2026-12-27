@@ -18,6 +18,12 @@ export function Header() {
         </Link>
         <nav aria-label="Navigasi utama" className="flex shrink-0 items-center gap-2 sm:gap-6">
           <Link
+            href="/submit-product"
+            className="hidden text-[12px] font-medium text-ink transition-colors duration-120 ease-out hover:text-cobalt sm:inline"
+          >
+            Ajukan barang
+          </Link>
+          <Link
             href="/#katalog"
             className="border-b border-cobalt pb-0.5 text-[12px] font-medium text-cobalt"
           >

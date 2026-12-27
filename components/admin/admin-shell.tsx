@@ -22,6 +22,12 @@ export function AdminShell({
               Admin / Inventaris
             </Link>
             <Link
+              href="/admin/submissions"
+              className="font-mono text-[11px] uppercase tracking-[0.4px] text-muted hover:text-cobalt"
+            >
+              Pengajuan
+            </Link>
+            <Link
               href="/admin/products/new"
               className="font-mono text-[11px] uppercase tracking-[0.4px] text-muted hover:text-cobalt"
             >

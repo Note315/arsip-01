@@ -1,5 +1,6 @@
 export const PRODUCT_IMAGES_BUCKET = "product-images";
 export const MAX_PRODUCT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_PRODUCT_SUBMISSION_PHOTOS = 5;
 export const PRODUCT_IMAGE_MIME_TYPES = [
   "image/jpeg",
   "image/png",

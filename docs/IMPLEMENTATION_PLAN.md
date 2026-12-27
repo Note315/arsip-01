@@ -411,8 +411,125 @@ missing or fails. Database errors are surfaced by the server data layer.
 
 ## Phase 4 - Admin System
 
-Reserved for a later approved implementation phase.
+**Status:** Core admin inventory and authentication implementation exists.
+Live Supabase authentication and database behavior remain unverified unless
+tested against the configured project.
 
-## Phase 5 - Testing and Deployment
+### Existing scope
 
-Reserved for a later approved implementation phase.
+- Supabase Auth login and logout.
+- Server-side admin authorization using trusted `app_metadata.arsip_role`.
+- Protected admin inventory routes.
+- Product create, edit, delete, image management, and publication controls.
+- Database-backed product mutations guarded by server validation and RLS.
+
+### Identifier update
+
+- Remove editable slug and reference fields from admin product forms.
+- Generate unique slugs and monotonically increasing `ARS-###` references in
+  a database trigger using a PostgreSQL sequence.
+- Keep existing slugs and references stable on product edits.
+- Admin-created products retain the database default `APPROVED` review state.
+
+## Phase 5 - Public Product Submissions and Moderation
+
+**Status:** Public submission and moderation application code implemented.
+Migration application, live RLS/Storage behavior, and live CAPTCHA verification
+remain unverified.
+
+### Architecture
+
+- Add `/submit-product` as an anonymous, responsive editorial form.
+- Validate product details and Turnstile response in a server action using the
+  existing Zod approach.
+- Consume persistent 3/hour and 10/day limits using HMAC-hashed IP addresses.
+- Keep submitter contact data in a private one-to-one table rather than public
+  product rows.
+- Create a short-lived server-owned draft and a cryptographically random upload
+  capability bound to its IP hash.
+- Send one image per same-origin Route Handler request; enforce request-size
+  limits, MIME allowlist, file signatures, photo count, and 5 MB per-file limit
+  before storing under a server-generated unique path.
+- Re-validate stored image bytes before finalization.
+- Use a service-role client only in `server-only` modules and server handlers.
+  Never expose its key to client components.
+- Finalize submissions through a restricted service-role-only database
+  function. It creates `PENDING`, `AVAILABLE`, unpublished products and
+  associated private contact and image records atomically.
+- Add a private admin review queue and detail page with time-limited photo
+  URLs. An admin-only database function atomically approves or rejects a
+  pending submission and always keeps it unpublished.
+- Add scheduled cleanup for expired drafts, abandoned uploads, and stale
+  hashed rate-limit records.
+- Add header and homepage calls to action and a successful-submission
+  reference confirmation.
+
+### Files created or modified
+
+- New public route, action, and upload handler:
+  `app/submit-product/`, `app/api/product-submissions/uploads/`
+- New admin moderation queue, detail route, query, and action:
+  `app/admin/(panel)/submissions/`, `lib/admin/products.ts`,
+  `app/admin/(panel)/products/actions.ts`
+- New server-only submission security, image, and Supabase helpers:
+  `lib/submissions/`, `lib/supabase/admin.ts`
+- Updated product validation/types, catalog queries, admin form/navigation,
+  home CTA, deployment configuration, and setup documentation.
+- New migration:
+  `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+
+### Database and environment requirements
+
+- Apply the new migration
+  `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+  after the existing catalog migration.
+- The migration adds the review enum/constraint, generated identifier
+  sequence/trigger, private contact and rate-limit tables, temporary draft and
+  upload-slot tables, restricted functions, and approved-only public read
+  policies.
+- Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`,
+  `SUPABASE_SERVICE_ROLE_KEY`, a random `SUBMISSION_RATE_LIMIT_SECRET` of at
+  least 32 characters, and `CRON_SECRET`.
+- Production deployments must supply client IP headers from a trusted proxy
+  that replaces incoming forwarded-IP values.
+- Schedule `/api/cron/submission-cleanup` with the configured bearer secret.
+
+### Implementation sequence
+
+1. Extend product types, validation, database types, and migration.
+2. Remove manual identifier fields and apply review-state filters to catalog
+   and inventory reads.
+3. Implement trusted server-only submission, CAPTCHA, rate-limit, and bounded
+   upload handling.
+4. Build the public form, confirmation, and submission calls to action.
+5. Add pending queue/detail pages and atomic admin moderation actions.
+6. Add expired draft and rate-limit cleanup and document deployment setup.
+7. Run lint, TypeScript, production build, and manual anonymous/admin flow
+   tests after the migration is applied in a non-production Supabase project.
+
+### Current verification and blockers
+
+- `npm run lint`: passed.
+- `npx tsc --noEmit`: passed.
+- `npm run build`: passed.
+- No PostgreSQL/Supabase CLI or direct database connection is available in the
+  current environment; the migration has not been applied or live-verified.
+- End-to-end anonymous submission, Turnstile, Storage, and admin moderation
+  still require configured server secrets and a migrated Supabase project.
+
+## Phase 6 - Verification and Deployment
+
+- Apply and verify the migration in a non-production Supabase project first.
+- Test anonymous, non-admin, and admin access separately.
+- Test identifier uniqueness under concurrent product creation and verify
+  deleted reference numbers are not reused.
+- Test rate-limit boundaries, Turnstile rejection, honeypot rejection, malformed
+  image content, oversized files, excessive photo counts, and expired drafts.
+- Confirm pending/rejected records and their photos are inaccessible to public
+  roles, and that approved records remain unpublished until explicitly
+  published.
+- Verify the scheduled cleanup and production proxy IP-header behavior.
+- The included hourly Vercel cron schedule requires a deployment plan that
+  supports hourly cron execution; otherwise configure an equivalent trusted
+  external scheduler.
+- Complete responsive and accessibility checks before production release.

@@ -21,17 +21,35 @@ npm run build
 
 1. Copy `.env.example` to `.env.local` and set the Supabase project URL and
    publishable key.
-2. Apply `supabase/migrations/20261227083900_phase3_product_catalog.sql` in the
-   Supabase SQL Editor.
-3. Optionally run `supabase/seed.sql` to add the PRD's sample products. Seed
+2. Apply the migration files in timestamp order. Apply the Phase 3 catalog
+   migration, then the Phase 4 Storage read migration if it has not already
+   been applied, then
+   `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+   before enabling public product submissions.
+4. Configure the Turnstile site key and server-only secrets in `.env.local`.
+   Generate independent random values for `SUBMISSION_RATE_LIMIT_SECRET` and
+   `CRON_SECRET`; the rate-limit secret must be at least 32 characters.
+   `SUPABASE_SERVICE_ROLE_KEY` and `TURNSTILE_SECRET_KEY` must never be exposed
+   to the browser or committed.
+5. Optionally run `supabase/seed.sql` to add the PRD's sample products. Seed
    products are unpublished until their details and photos are verified.
-4. Restart the Next.js development server after changing environment values.
+6. Restart the Next.js development server after changing environment values.
 
-The migration creates the product tables, row-level security policies, and
-the private `product-images` storage bucket. Published product photos are
-served with temporary signed URLs. Product changes and uploads require an
-authenticated user with the trusted `app_metadata.arsip_role = "admin"` claim.
-Do not use or expose a Supabase service-role key in the frontend.
+Public submissions use Cloudflare Turnstile, server-side image validation, and
+database-backed IP rate limits. Production deployments must provide client IP
+headers from a trusted proxy that replaces incoming forwarded-IP values, and
+must schedule `/api/cron/submission-cleanup` hourly with the configured
+`CRON_SECRET`. Vercel deployments use the included `vercel.json` schedule,
+which requires a plan that supports hourly cron execution; other deployments
+can configure an equivalent trusted scheduler.
+
+The Phase 3 migration creates the product tables, row-level security policies,
+and private `product-images` storage bucket. Published product photos are
+served with temporary signed URLs. Admin product changes and Storage
+management require an authenticated user with the trusted
+`app_metadata.arsip_role = "admin"` claim. Public submissions are validated and
+uploaded only through server-side handlers. Do not use or expose a Supabase
+service-role key in the frontend.
 
 Project requirements and implementation phases are documented in:
 

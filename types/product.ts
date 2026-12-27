@@ -9,6 +9,8 @@ export type ProductCondition = "LIKE NEW" | "EXCELLENT" | "GOOD" | "FAIR";
 
 export type ProductStatus = "AVAILABLE" | "BOOKED" | "SOLD";
 
+export type ProductReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 export type Product = {
   id: string;
   slug: string;

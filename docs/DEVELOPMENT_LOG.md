@@ -393,3 +393,258 @@ Phase 4 work, not a Git diff.
 5. Update setup documentation and reconcile `docs/IMPLEMENTATION_PLAN.md` with
    the partial Phase 4 files only after deciding whether to resume or discard
    that work.
+
+---
+
+## Phase 3 Supabase configuration audit
+
+### Date
+
+2026-12-27
+
+### Scope and access limits
+
+- Read the PRD, both local SQL migrations, `supabase/seed.sql`, product
+  queries/mutations, Supabase client/configuration code, database types, and
+  admin authorization helper.
+- This was a source-code audit only. The Supabase CLI and `psql` are
+  unavailable, and no `SUPABASE_DB_URL` is configured in the process
+  environment. The local environment file exposes only the public project URL
+  and publishable-key variable names; their values were not read or printed.
+- Consequently, the live migration history, deployed schema, deployed RLS and
+  Storage policies, and current bucket settings could not be queried. The
+  earlier user report that the Phase 3 migration was applied is noted, but is
+  not independent verification. There is no evidence in this audit that the
+  Phase 4 Storage-read migration has been applied.
+- No migration or SQL statement was executed. No database, Storage,
+  authentication, application source, or policy configuration was changed.
+
+### Source findings
+
+- Two local migrations exist:
+  - `20261227083900_phase3_product_catalog.sql`
+  - `20261227092600_phase4_admin_storage_read.sql`
+- The Phase 3 migration defines `products` with UUID identity, unique checked
+  slug and reference, constrained title/price/category fields, condition and
+  availability enums, publication state, and timestamps. It defines
+  `product_images` with a cascading product foreign key, unique storage path,
+  alt text, ordering, defect label, and a partial unique index allowing at
+  most one primary image per product.
+- Product categories, conditions, and statuses match the application’s
+  TypeScript unions. The image foreign-key relationship matches the generated
+  application database type. The PRD’s optional content fields and separate
+  image-record model are represented.
+- `set_updated_at()` updates the product timestamp on updates. Its function
+  uses an empty `search_path` and does not accept caller-provided table names.
+- Both tables have RLS enabled. Public/ordinary authenticated reads are
+  limited to published products and their images. An authenticated
+  administrator is selected by the JWT `app_metadata.arsip_role` claim and
+  receives the `FOR ALL` policies for product and image rows. The helper reads
+  `auth.jwt()` and is `SECURITY INVOKER`; the policies do not rely on a
+  client-controlled user metadata claim.
+- The `product-images` bucket is configured private, with a 5 MiB limit and
+  JPEG/PNG/WebP allowlist. Phase 3 source permits reads of images belonging to
+  published products and limits object insert, update, and delete to
+  authenticated administrators. The Phase 4 migration adds admin-only object
+  reads for private/unpublished image previews.
+- Public catalog queries additionally filter products to `published = true`.
+  They request signed URLs for image objects. Admin authorization is checked
+  in application server helpers as well as by the database policies.
+- Seed SQL inserts four sample products as unpublished. It does not create
+  image rows or make sample inventory publicly visible.
+
+### Verification status
+
+- **Verified from source:** the schema definition, product/image relationship,
+  RLS policy definitions, admin claim check, bucket definition, Storage policy
+  definitions, migration filenames present locally, and query/mutation
+  behavior described above.
+- **Not verified live:** which migrations are recorded/applied remotely;
+  whether the live schema, policies, bucket privacy, size/type limits, or seed
+  data match local source; and whether anonymous/admin requests are actually
+  allowed or denied as intended.
+- Migration comparison is therefore **inconclusive**, not a pass: both local
+  files were identified, but the remote migration history was inaccessible.
+
+### Prioritized security findings and recommendations
+
+1. **High - Remote migration state is unknown.** In particular, private image
+   previews depend on the Phase 4 admin Storage-read policy. Through a
+   trusted, read-only database administration path, compare the remote
+   migration history and inspect deployed policies/bucket settings against
+   both local migrations before relying on them. Do not execute migrations as
+   part of this audit.
+2. **High - RLS and Storage enforcement are source-reviewed only.** In a
+   controlled environment, test anonymous, authenticated non-admin, and
+   administrator access for unpublished/published products and images, plus
+   object upload, read, update, and delete. Verify that the admin claim is
+   provisioned only through a trusted server-side workflow.
+3. **Medium - Storage and relational mutations are not atomic.** Product or
+   image deletion can remove database rows before object cleanup fails, and
+   uploads can be orphaned by later metadata failures. Add observable cleanup
+   or reconciliation and test partial failures before production use.
+4. **Medium - Primary-image replacement has an ordering race.** The partial
+   unique index enforces at most one primary image, while `addProductImage()`
+   can insert a new primary before clearing the old one. Use a transaction/RPC
+   or safely clear/set the primary in an operation that preserves the
+   invariant under concurrent requests.
+5. **Low - Admin helper execution can be narrowed.** PostgreSQL grants
+   function execution to `PUBLIC` by default. The migration grants
+   `is_arsip_admin()` to `authenticated` without revoking the default grant.
+   The function returns only a boolean and does not bypass RLS, but a future
+   hardening migration can revoke `PUBLIC`/`anon` execution and retain the
+   authenticated grant.
+
+### Git state
+
+- The project now has its own repository rooted at `/home/rizal/Projects/arsip-01`,
+  on branch `master`, with initial commit
+  `0633ff19e35de663f330b3ce934b8d9659c8512d`.
+- The project working tree was clean before this audit entry was appended.
+  The earlier audit entry’s statement that all project files were untracked
+  described the pre-baseline state and is superseded by this entry.
+
+---
+
+## Admin layout instant-navigation fix
+
+### Date
+
+2026-12-27
+
+### Changes
+
+- Moved `connection()` and `requireAdminPage()` from the admin panel layout
+  into an async Server Component rendered inside a local `<Suspense>` boundary.
+- Added a neutral, accessible loading fallback that displays no admin shell or
+  protected page content before server-side authorization completes.
+- Preserved `requireAdminPage()` and the existing authorization checks for
+  admin queries and mutations.
+- Kept `connection()`; no route was opted out of instant-navigation validation.
+
+### Files modified
+
+- `app/admin/(panel)/layout.tsx`
+- `docs/DEVELOPMENT_LOG.md`
+
+### Dependencies
+
+- None installed.
+
+### Validation
+
+- `npm run lint` - passed.
+- `npx tsc --noEmit` - passed.
+- `npm run build` - passed on Next.js 16.5.3.
+- The production build completed with Cache Components and Partial
+  Prefetching enabled. `/admin/products/new` was listed as partially
+  prerendered with dynamic server-streamed content (`◐`).
+
+### Known limitations
+
+- No live Supabase login or route authorization test was run. The change
+  preserves the existing server-side auth guard, but runtime behavior for
+  anonymous, non-admin, and admin sessions remains separately unverified.
+
+---
+
+## Phase 5 - Generated identifiers, public submissions, and moderation
+
+### Date
+
+2026-12-27
+
+### Changes
+
+- Added an unapplied Phase 5 migration for a PostgreSQL reference sequence,
+  database-generated unique slugs, and database-enforced immutable generated
+  identifiers.
+- Added a separate review status. Public submissions are created as pending,
+  available, and unpublished; database constraints and public-read policies
+  prevent pending or rejected items from appearing in the public catalog.
+- Added private submitter contact, rate-limit, short-lived draft, and upload
+  slot tables with restrictive grants and RLS.
+- Added service-role-only submission rate-limit/finalization functions and an
+  authenticated-admin-only atomic approval/rejection function. Approval keeps
+  the product unpublished.
+- Added the responsive `/submit-product` form, Turnstile verification,
+  honeypot, Zod server validation, database-backed 3/hour and 10/day limits
+  keyed by HMAC-hashed client IP, and per-image bounded upload handling.
+- Added server-side image size, MIME allowlist, and file-signature checks,
+  unique storage paths, stored-image revalidation, and scheduled cleanup for
+  expired drafts/uploads and old rate-limit records.
+- Added the admin pending queue and detail page with private signed photo URLs,
+  plus approve/reject actions and an admin navigation link.
+- Removed manual slug/reference entry from the admin editor, filtered public
+  reads to approved products, and made sample seed inserts compatible with
+  database-generated identifiers.
+- Added public submission calls to action and documented migration, secrets,
+  proxy, and cron setup.
+
+### Files created and modified
+
+- Created: `app/submit-product/page.tsx`
+- Created: `app/submit-product/actions.ts`
+- Created: `app/api/product-submissions/uploads/route.ts`
+- Created: `app/api/cron/submission-cleanup/route.ts`
+- Created: `app/admin/(panel)/submissions/page.tsx`
+- Created: `app/admin/(panel)/submissions/[id]/page.tsx`
+- Created: `components/product/product-submission-form.tsx`
+- Created: `components/product/submission-turnstile.tsx`
+- Created: `lib/submissions/images.ts`
+- Created: `lib/submissions/security.ts`
+- Created: `lib/submissions/types.ts`
+- Created: `lib/supabase/admin.ts`
+- Created: `supabase/migrations/20261227122100_phase5_public_product_submissions.sql`
+- Created: `vercel.json`
+- Modified: `.env.example`, `README.md`, `app/admin/(panel)/products/actions.ts`,
+  `app/page.tsx`, `components/admin/admin-shell.tsx`,
+  `components/admin/product-editor.tsx`, `components/layout/header.tsx`,
+  `docs/PRD.md`, `docs/IMPLEMENTATION_PLAN.md`,
+  `docs/DEVELOPMENT_LOG.md`, `lib/admin/products.ts`, `lib/products.ts`,
+  `lib/products/mutations.ts`, `lib/supabase/config.ts`,
+  `lib/validation/product.ts`, `supabase/seed.sql`, `types/database.ts`,
+  `types/product.ts`.
+
+### Validation
+
+- `npm run lint` - passed.
+- `npx tsc --noEmit` - passed.
+- `npm run build` - passed on Next.js 16.5.3 with Cache Components enabled.
+- `git diff --check` - passed.
+- Production-server smoke tests on an isolated port returned HTTP 200 for `/`
+  and `/submit-product`. The anonymous `/admin/submissions` response contained
+  a redirect marker to `/admin/login` and did not contain the moderation page
+  heading. This does not verify authenticated admin behavior.
+- The unauthenticated scheduled-cleanup endpoint returned HTTP 503 because
+  cron configuration is not present in the current runtime.
+
+### Unverified functionality and limitations
+
+- The Phase 5 migration has not been applied. The Supabase CLI and `psql` are
+  unavailable, and no direct database session was used. SQL, schema, grants,
+  RLS, trigger, and RPC behavior are code-inspected only.
+- Anonymous submission, Turnstile verification, rate-limit boundaries,
+  Storage uploads and cleanup, database-generated identifiers, and
+  admin/non-admin moderation behavior have not been exercised against a live
+  Supabase project.
+- Do not enable public submission until the migration is applied and the
+  server-only service-role, Turnstile, rate-limit HMAC, and cron secrets are
+  configured. The local environment file was not read or printed.
+- Production IP rate limiting depends on a trusted deployment proxy replacing
+  client-supplied forwarded-IP headers. Hourly Vercel cleanup requires a plan
+  that supports hourly cron jobs or an equivalent external scheduler.
+- The first production build attempt rejected explicit Route Handler `runtime`
+  segment settings under the installed Cache Components configuration. The
+  settings were removed; the final production build passed.
+
+### Next steps
+
+1. Review and apply the Phase 5 migration in a non-production Supabase project.
+2. Configure server-only secrets and a Turnstile site key; confirm the
+   deployment proxy's client-IP header behavior.
+3. Test anonymous, non-admin, and admin paths, including rejected/pending
+   visibility, identifier concurrency/deletion behavior, upload validation,
+   rate limits, and cleanup.
+4. Verify the configured hourly cron schedule before enabling production
+   submissions.

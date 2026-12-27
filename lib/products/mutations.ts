@@ -19,8 +19,6 @@ export async function createProduct(input: unknown) {
   const { data, error } = await supabase
     .from("products")
     .insert({
-      slug: product.slug,
-      reference: product.reference,
       title: product.title,
       price: product.price,
       original_price: product.originalPrice,
@@ -69,8 +67,6 @@ export async function updateProduct(id: unknown, input: unknown) {
   const { data, error } = await supabase
     .from("products")
     .update({
-      slug: product.slug,
-      reference: product.reference,
       title: product.title,
       price: product.price,
       original_price: product.originalPrice,

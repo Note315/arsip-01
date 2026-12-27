@@ -19,6 +19,8 @@ import type {
   AdminMutationState,
   ProductFormState,
 } from "@/lib/admin/types";
+import { requireAdmin } from "@/lib/admin/auth";
+import type { ProductReviewStatus } from "@/types/product";
 
 function revalidateCatalog() {
   revalidatePath("/");
@@ -33,8 +35,6 @@ function formDataToProductInput(formData: FormData) {
   const originalPrice = String(formData.get("originalPrice") ?? "").trim();
 
   return {
-    slug: String(formData.get("slug") ?? ""),
-    reference: String(formData.get("reference") ?? ""),
     title: String(formData.get("title") ?? ""),
     price: Number(formData.get("price")),
     originalPrice: originalPrice.length > 0 ? Number(originalPrice) : null,
@@ -204,4 +204,33 @@ export async function removeProductImageAction(
   revalidatePath("/admin", "layout");
   revalidateCatalog();
   return { success: "Foto berhasil dihapus." };
+}
+
+export async function reviewProductSubmissionAction(
+  productId: string,
+  reviewStatus: ProductReviewStatus,
+) {
+  const idResult = ProductIdSchema.safeParse(productId);
+  if (
+    !idResult.success ||
+    (reviewStatus !== "APPROVED" && reviewStatus !== "REJECTED")
+  ) {
+    throw new Error("Data pengajuan tidak valid.");
+  }
+
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("review_product_submission", {
+    p_product_id: idResult.data,
+    p_review_status: reviewStatus,
+  });
+
+  if (error) {
+    throw new Error("Gagal memperbarui status peninjauan pengajuan.", {
+      cause: error,
+    });
+  }
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/admin/submissions");
+  redirect(`/admin/submissions?reviewed=${reviewStatus.toLowerCase()}`);
 }
