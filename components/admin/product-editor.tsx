@@ -106,20 +106,70 @@ export function ProductEditor({
         updateProductAction(product.id, state, formData)
     : createProductAction;
   const [state, formAction, pending] = useActionState(action, {});
-  const [status, setStatus] = useState<ProductStatus>(
-    product?.status ?? "AVAILABLE",
+  const values = state.values;
+  const initialStatus =
+    statuses.find((candidate) => candidate === values?.status) ??
+    product?.status ??
+    "AVAILABLE";
+  const initialPublished = values?.published ?? product?.published ?? false;
+
+  return (
+    <ProductEditorForm
+      key={`${initialStatus}:${initialPublished}`}
+      product={product}
+      state={state}
+      formAction={formAction}
+      pending={pending}
+      initialStatus={initialStatus}
+      initialPublished={initialPublished}
+    />
   );
-  const [published, setPublished] = useState(product?.published ?? false);
+}
+
+function ProductEditorForm({
+  product,
+  state,
+  formAction,
+  pending,
+  initialStatus,
+  initialPublished,
+}: {
+  product?: AdminProductDetail;
+  state: ProductFormState;
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+  initialStatus: ProductStatus;
+  initialPublished: boolean;
+}) {
+  const [status, setStatus] = useState(initialStatus);
+  const [published, setPublished] = useState(initialPublished);
+  const values = state.values;
   const errors = state.fieldErrors;
   const canPublish = Boolean(product && product.images.length > 0);
 
   return (
     <form action={formAction} className="flex flex-col gap-7">
+      {state.error ? (
+        <p
+          role="alert"
+          className="border-l-2 border-amber bg-light-zinc px-3 py-2 text-[13px] text-ink"
+        >
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p
+          role="status"
+          className="border-l-2 border-emerald px-3 py-2 text-[13px] text-ink"
+        >
+          {state.success}
+        </p>
+      ) : null}
       <section className="grid gap-5 border-b border-soft-zinc pb-7 sm:grid-cols-2">
         <InputField
           name="title"
           label="Nama produk"
-          defaultValue={product?.title ?? ""}
+          defaultValue={values?.title ?? product?.title ?? ""}
           required
           maxLength={200}
           error={errors?.title?.[0]}
@@ -127,7 +177,9 @@ export function ProductEditor({
         <InputField
           name="location"
           label="Lokasi"
-          defaultValue={product?.location ?? "Lamongan, Indonesia"}
+          defaultValue={
+            values?.location ?? product?.location ?? "Lamongan, Indonesia"
+          }
           required
           maxLength={200}
           error={errors?.location?.[0]}
@@ -162,7 +214,7 @@ export function ProductEditor({
           type="number"
           min="1"
           step="1"
-          defaultValue={product?.price ?? ""}
+          defaultValue={values?.price ?? product?.price ?? ""}
           required
           error={errors?.price?.[0]}
         />
@@ -172,28 +224,28 @@ export function ProductEditor({
           type="number"
           min="1"
           step="1"
-          defaultValue={product?.originalPrice ?? ""}
+          defaultValue={values?.originalPrice ?? product?.originalPrice ?? ""}
           error={errors?.originalPrice?.[0]}
         />
         <SelectField
           name="category"
           label="Kategori"
           options={categories}
-          defaultValue={product?.category ?? "ELECTRONICS"}
+          defaultValue={values?.category ?? product?.category ?? "ELECTRONICS"}
           error={errors?.category?.[0]}
         />
         <SelectField
           name="condition"
           label="Kondisi"
           options={conditions}
-          defaultValue={product?.condition ?? "GOOD"}
+          defaultValue={values?.condition ?? product?.condition ?? "GOOD"}
           error={errors?.condition?.[0]}
         />
         <SelectField
           name="status"
           label="Ketersediaan"
           options={statuses}
-          defaultValue={product?.status ?? "AVAILABLE"}
+          value={status}
           onChange={(event) => {
             const nextStatus = statuses.find(
               (candidate) => candidate === event.currentTarget.value,
@@ -207,7 +259,7 @@ export function ProductEditor({
         <InputField
           name="usageDuration"
           label="Durasi pemakaian (opsional)"
-          defaultValue={product?.usageDuration ?? ""}
+          defaultValue={values?.usageDuration ?? product?.usageDuration ?? ""}
           maxLength={160}
           error={errors?.usageDuration?.[0]}
         />
@@ -217,7 +269,7 @@ export function ProductEditor({
         <TextareaField
           name="description"
           label="Deskripsi"
-          defaultValue={product?.description ?? ""}
+          defaultValue={values?.description ?? product?.description ?? ""}
           required
           maxLength={8000}
           error={errors?.description?.[0]}
@@ -225,14 +277,14 @@ export function ProductEditor({
         <TextareaField
           name="completeness"
           label="Kelengkapan (opsional)"
-          defaultValue={product?.completeness ?? ""}
+          defaultValue={values?.completeness ?? product?.completeness ?? ""}
           maxLength={2000}
           error={errors?.completeness?.[0]}
         />
         <TextareaField
           name="defectsNote"
           label="Catatan kondisi dan kekurangan (opsional)"
-          defaultValue={product?.defectsNote ?? ""}
+          defaultValue={values?.defectsNote ?? product?.defectsNote ?? ""}
           maxLength={4000}
           error={errors?.defectsNote?.[0]}
         />
@@ -272,16 +324,6 @@ export function ProductEditor({
           {pending ? "Menyimpan..." : product ? "Simpan perubahan" : "Buat produk"}
         </button>
       </div>
-      {state.error ? (
-        <p role="alert" className="border-l-2 border-amber px-3 py-2 text-[13px] text-ink">
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p role="status" className="border-l-2 border-emerald px-3 py-2 text-[13px] text-ink">
-          {state.success}
-        </p>
-      ) : null}
       {!product ? (
         <p className="text-[12px] leading-5 text-muted">
           Setelah produk tersimpan, kamu bisa menambahkan dan mengatur foto di halaman edit.

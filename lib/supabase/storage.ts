@@ -45,7 +45,7 @@ export async function uploadProductImage(
     });
 
   if (error) {
-    throw new Error("Failed to upload product image.", { cause: error });
+    throw new Error(error.message, { cause: error });
   }
 
   return storagePath;

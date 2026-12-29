@@ -18,7 +18,9 @@ import {
 import type {
   AdminMutationState,
   ProductFormState,
+  ProductFormValues,
 } from "@/lib/admin/types";
+import { getAdminActionErrorMessage } from "@/lib/admin/errors";
 import { requireAdmin } from "@/lib/admin/auth";
 import type { ProductReviewStatus } from "@/types/product";
 
@@ -27,22 +29,16 @@ function revalidateCatalog() {
   revalidatePath("/products/[slug]", "page");
 }
 
-function formDataToProductInput(formData: FormData) {
-  const optionalString = (name: string) => {
-    const value = String(formData.get(name) ?? "").trim();
-    return value.length > 0 ? value : null;
-  };
-  const originalPrice = String(formData.get("originalPrice") ?? "").trim();
-
+function formDataToProductValues(formData: FormData): ProductFormValues {
   return {
     title: String(formData.get("title") ?? ""),
-    price: Number(formData.get("price")),
-    originalPrice: originalPrice.length > 0 ? Number(originalPrice) : null,
+    price: String(formData.get("price") ?? ""),
+    originalPrice: String(formData.get("originalPrice") ?? ""),
     category: String(formData.get("category") ?? ""),
     condition: String(formData.get("condition") ?? ""),
-    usageDuration: optionalString("usageDuration"),
-    completeness: optionalString("completeness"),
-    defectsNote: optionalString("defectsNote"),
+    usageDuration: String(formData.get("usageDuration") ?? ""),
+    completeness: String(formData.get("completeness") ?? ""),
+    defectsNote: String(formData.get("defectsNote") ?? ""),
     description: String(formData.get("description") ?? ""),
     location: String(formData.get("location") ?? ""),
     status: String(formData.get("status") ?? ""),
@@ -50,16 +46,43 @@ function formDataToProductInput(formData: FormData) {
   };
 }
 
+function productValuesToInput(values: ProductFormValues) {
+  const optionalString = (input: string) => {
+    const value = input.trim();
+    return value.length > 0 ? value : null;
+  };
+  const originalPrice = values.originalPrice.trim();
+
+  return {
+    title: values.title,
+    price: Number(values.price),
+    originalPrice: originalPrice.length > 0 ? Number(originalPrice) : null,
+    category: values.category,
+    condition: values.condition,
+    usageDuration: optionalString(values.usageDuration),
+    completeness: optionalString(values.completeness),
+    defectsNote: optionalString(values.defectsNote),
+    description: values.description,
+    location: values.location,
+    status: values.status,
+    published: values.published,
+  };
+}
+
 export async function createProductAction(
   _previousState: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
-  const result = ProductInputSchema.safeParse(formDataToProductInput(formData));
+  const values = formDataToProductValues(formData);
+  const result = ProductInputSchema.safeParse(productValuesToInput(values));
 
   if (!result.success) {
     return {
-      error: "Periksa kembali data produk.",
+      error:
+        Object.values(result.error.flatten().fieldErrors).flat()[0] ??
+        "Periksa kembali data produk.",
       fieldErrors: result.error.flatten().fieldErrors,
+      values,
     };
   }
 
@@ -67,10 +90,13 @@ export async function createProductAction(
   try {
     product = await createProduct(result.data);
   } catch (error) {
-    if (error instanceof Error) {
-      return { error: error.message };
-    }
-    throw error;
+    return {
+      error: getAdminActionErrorMessage(
+        error,
+        "Gagal membuat produk. Silakan coba lagi.",
+      ),
+      values,
+    };
   }
 
   revalidateCatalog();
@@ -83,31 +109,41 @@ export async function updateProductAction(
   _previousState: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
+  const values = formDataToProductValues(formData);
   const idResult = ProductIdSchema.safeParse(productId);
   if (!idResult.success) {
-    return { error: "ID produk tidak valid." };
+    return { error: "ID produk tidak valid.", values };
   }
 
-  const result = ProductInputSchema.safeParse(formDataToProductInput(formData));
+  const result = ProductInputSchema.safeParse(productValuesToInput(values));
   if (!result.success) {
     return {
-      error: "Periksa kembali data produk.",
+      error:
+        Object.values(result.error.flatten().fieldErrors).flat()[0] ??
+        "Periksa kembali data produk.",
       fieldErrors: result.error.flatten().fieldErrors,
+      values,
     };
   }
 
   try {
     await updateProduct(idResult.data, result.data);
   } catch (error) {
-    if (error instanceof Error) {
-      return { error: error.message };
-    }
-    throw error;
+    return {
+      error: getAdminActionErrorMessage(
+        error,
+        "Gagal menyimpan perubahan produk. Silakan coba lagi.",
+      ),
+      values,
+    };
   }
 
   revalidateCatalog();
   revalidatePath("/admin", "layout");
-  return { success: "Perubahan produk berhasil disimpan." };
+  return {
+    success: "Perubahan produk berhasil disimpan.",
+    values,
+  };
 }
 
 export async function deleteProductAction(
@@ -145,10 +181,12 @@ export async function addProductImageAction(
   try {
     await addProductImage(input);
   } catch (error) {
-    if (error instanceof Error) {
-      return { error: error.message };
-    }
-    throw error;
+    return {
+      error: getAdminActionErrorMessage(
+        error,
+        "Gagal menyimpan foto produk. Silakan coba lagi.",
+      ),
+    };
   }
 
   revalidatePath("/admin", "layout");

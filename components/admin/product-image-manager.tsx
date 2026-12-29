@@ -160,6 +160,17 @@ export function ProductImageManager({
         </h2>
       </div>
 
+      {error ? (
+        <p role="alert" className="border-l-2 border-amber px-3 py-2 text-[13px] text-ink">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="border-l-2 border-emerald px-3 py-2 text-[13px] text-ink">
+          {notice}
+        </p>
+      ) : null}
+
       {images.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {images.map((image) => (
@@ -300,16 +311,6 @@ export function ProductImageManager({
         </span>
       </div>
 
-      {error ? (
-        <p role="alert" className="border-l-2 border-amber px-3 py-2 text-[13px] text-ink">
-          {error}
-        </p>
-      ) : null}
-      {notice ? (
-        <p role="status" className="border-l-2 border-emerald px-3 py-2 text-[13px] text-ink">
-          {notice}
-        </p>
-      ) : null}
     </section>
   );
 }
