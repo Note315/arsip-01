@@ -61,7 +61,7 @@ export default async function SubmissionQueue({
                       <div className="flex min-w-56 items-center gap-3">
                         <Image
                           src={submission.image}
-                          alt=""
+                          alt={submission.title}
                           width={48}
                           height={48}
                           unoptimized

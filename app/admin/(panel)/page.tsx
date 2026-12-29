@@ -120,7 +120,7 @@ export default async function AdminDashboard({
                         <div className="flex min-w-64 items-center gap-3">
                           <Image
                             src={product.image}
-                            alt=""
+                            alt={product.title}
                             width={48}
                             height={48}
                             unoptimized

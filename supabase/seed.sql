@@ -18,7 +18,7 @@ select
   sample.description,
   sample.location,
   sample.status,
-  false
+  true
 from (
   values
   (
