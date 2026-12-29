@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ProductGallery } from "@/components/product/product-gallery";
 import { getProductBySlug } from "@/lib/products";
 import { formatRupiah } from "@/lib/utils/currency";
 import { connection } from "next/server";
@@ -63,7 +63,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
             aria-label="Galeri Produk"
             className="lg:col-span-7"
           >
-            <ProductGallery images={product.images} title={product.title} />
+            <div className="relative aspect-square w-full overflow-hidden rounded-xs border border-soft-zinc bg-light-zinc">
+              <Image
+                src={product.image}
+                alt={product.title}
+                fill
+                sizes="(max-width: 1023px) 100vw, 58vw"
+                className="object-cover"
+                unoptimized
+                priority
+              />
+            </div>
           </section>
 
           <section className="flex flex-col gap-5 lg:col-span-5">
