@@ -558,7 +558,7 @@ Turnstile/Supabase behavior remain unverified.
   roles, and that approved records remain unpublished until explicitly
   published.
 - Verify the scheduled cleanup and production proxy IP-header behavior.
-- The included hourly Vercel cron schedule requires a deployment plan that
-  supports hourly cron execution; otherwise configure an equivalent trusted
+- The included daily Vercel cron schedule requires a deployment plan that
+  supports daily cron execution; otherwise configure an equivalent trusted
   external scheduler.
 - Complete responsive and accessibility checks before production release.

@@ -43,9 +43,9 @@ npm run build
 Public submissions use Cloudflare Turnstile, server-side image validation, and
 database-backed IP rate limits. Production deployments must provide client IP
 headers from a trusted proxy that replaces incoming forwarded-IP values, and
-must schedule `/api/cron/submission-cleanup` hourly with the configured
+must schedule `/api/cron/submission-cleanup` daily with the configured
 `CRON_SECRET`. Vercel deployments use the included `vercel.json` schedule,
-which requires a plan that supports hourly cron execution; other deployments
+which requires a plan that supports daily cron execution; other deployments
 can configure an equivalent trusted scheduler.
 
 Submissions that pass server validation and security checks are published to
