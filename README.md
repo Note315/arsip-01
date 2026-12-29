@@ -36,8 +36,10 @@ npm run build
    `CRON_SECRET`; the rate-limit secret must be at least 32 characters.
    `SUPABASE_SERVICE_ROLE_KEY` and `TURNSTILE_SECRET_KEY` must never be exposed
    to the browser or committed.
-5. Optionally run `supabase/seed.sql` to add the PRD's sample products. Seed
-   products are unpublished until their details and photos are verified.
+5. Optionally run `supabase/seed.sql` to add the PRD's sample products
+   (published, with the sample images stored under `seed-images/` in the
+   `product-images` Storage bucket). Review the details before relying on
+   them in production.
 6. Restart the Next.js development server after changing environment values.
 
 Public submissions use Cloudflare Turnstile, server-side image validation, and
